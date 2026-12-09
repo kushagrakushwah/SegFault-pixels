@@ -227,6 +227,7 @@ def p_stmt(p):
                 if p[1][1].get_display_value() in global_vardict:
                     global_vardict[elem] = p[1][0][:-1]
                     global_varlist.add(elem)
+                    p[5][1].is_global = True
                 else:
                     vardict[elem] = p[1][0][:-1]
                     varlist.add(elem)
