@@ -197,7 +197,7 @@ class use(stmt):
         return ('use '+self.varName)
     
     def add_funcID(self, id:str) -> None:
-        # Only mangle non-global variables
+        # CHECK FLAG BEFORE MANGLING
         if not getattr(self, 'is_global', False):
             self.varName = self.varName+id
 
