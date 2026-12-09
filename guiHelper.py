@@ -1,29 +1,17 @@
-﻿from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QPushButton as QPB, QWidget, QSpinBox as QSB,
-                              QPlainTextEdit as QPTE, QLabel as QL,
-                              QHBoxLayout, QVBoxLayout, QSplitter as QS,
-                              QButtonGroup, QSizePolicy)
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QPushButton as QPB, QWidget, QSpinBox as QSB, QPlainTextEdit as QPTE, QLabel as QL, QHBoxLayout, QVBoxLayout, QSplitter as QS
 from PyQt6.QtGui import QFont
 import json
 
 class QPushButton(QPB):
-    def __init__(self, text, onClickFunc, parent=None):
+    def __init__(self, text:str, onClickFunc, parent:QWidget|None=None):
         QPB.__init__(self, text, parent)
         self.clicked.connect(onClickFunc)
         self.setFixedHeight(self.height())
-        self.setFixedWidth(90)
-
-class QAlgoButton(QPB):
-    """Wider toggle button for algorithm selector."""
-    def __init__(self, text, onClickFunc, parent=None):
-        QPB.__init__(self, text, parent)
-        self.clicked.connect(onClickFunc)
-        self.setCheckable(True)
-        self.setFixedHeight(28)
-        self.setMinimumWidth(110)
+        self.setFixedWidth(70)
 
 class QSpinBox(QSB):
-    def __init__(self, valChangeFunc, initialValue=50, minValue=0, maxValue=100, stepSize=1, parent=None):
+    def __init__(self, valChangeFunc, initialValue:int=50, minValue:int=0, maxValue:int=100, stepSize:int=1, parent:QWidget|None=None):
         QSB.__init__(self, parent)
         self.setMinimum(minValue)
         self.setMaximum(maxValue)
@@ -33,22 +21,20 @@ class QSpinBox(QSB):
         self.setFixedWidth(70)
         self.valueChanged.connect(valChangeFunc)
 
-    def resetValues(self, initialValue=1, minValue=1, maxValue=100):
-        self.blockSignals(True)
+    def resetValues(self, initialValue:int=1, minValue:int=1, maxValue:int=100):
         self.setMinimum(minValue)
         self.setMaximum(maxValue)
         self.setValue(initialValue)
-        self.blockSignals(False)
 
 class QSplitter(QS):
-    # BUG C FIX: accept orientation as first arg
-    def __init__(self, orientation=Qt.Orientation.Horizontal, parent=None):
-        QS.__init__(self, orientation, parent)
-        self.setHandleWidth(8)
+    def __init__(self, parent = None):
+        QS.__init__(self, parent)
+        self.setHandleWidth(10)
 
 class QLabel(QL):
     def __init__(self, text, parent=None):
         QL.__init__(self, text, parent)
+        self.setFixedWidth(self.fontMetrics().horizontalAdvance(text))
 
 class QTextWidget(QWidget):
     class QText(QPTE):
@@ -57,37 +43,42 @@ class QTextWidget(QWidget):
             self.setDisabled(True)
             self.setFont(font)
 
-        def setText(self, filePath):
-            try:
-                with open(filePath) as fp:
-                    d = json.load(fp)
-                    if len(d) == 0:
-                        self.setPlainText("(empty)")
-                    else:
-                        self.setPlainText("\n".join(ptr+': '+(', '.join(str(x) for x in flds)) for ptr, flds in d.items()))
-            except Exception as e:
-                self.setPlainText("(no data)")
-
+        def setText(self, filePath:str):
+            with open(filePath) as fp:
+                dict = json.load(fp)
+                if len(dict) == 0:
+                    self.setPlainText("NULL")
+                else:
+                    self.setPlainText("\n".join(ptr+': '+(', '.join(flds)) for ptr, flds in dict.items()))
+        
         def updateFont(self, newFont):
             self.setFont(newFont)
 
-    def __init__(self, infoText=''):
+    def __init__(self, infoText:str):
         QWidget.__init__(self)
-        initialFontSize = 12
-        self.editorFont = QFont("Consolas", initialFontSize)
+
+        initialFontSize = 20
+
+        self.editorFont = QFont("Ubuntu Mono", initialFontSize)
         self.editor = self.QText(self.editorFont)
-        self.zoomText = QLabel('Font:')
-        self.zoomSpinBox = QSpinBox(self.updateFontSize, initialFontSize, 5, 150)
+
+        self.zoomText = QLabel('Font:', self)
+        self.zoomText.setFixedWidth(self.fontMetrics().horizontalAdvance('Font:'))
+        self.zoomSpinBox = QSpinBox(self.updateFontSize, initialFontSize, 5, 150, parent=self)
+
         self.infoText = QLabel(infoText)
+
         self.controls = QHBoxLayout()
         self.controls.addWidget(self.infoText)
         self.controls.addStretch()
         self.controls.addWidget(self.zoomText)
         self.controls.addWidget(self.zoomSpinBox)
+
         self.vBox = QVBoxLayout(self)
         self.vBox.addLayout(self.controls)
         self.vBox.addWidget(self.editor)
         self.vBox.setContentsMargins(0,0,0,0)
+
         self.setText = self.editor.setText
 
     def updateFontSize(self, newFontSize):
